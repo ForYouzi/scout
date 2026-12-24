@@ -4,6 +4,8 @@
 //! delegated to reqwest. It implements RFC 6265 cookie domain and path matching.
 
 use log::debug;
+use std::cmp::Reverse;
+use std::net::IpAddr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use url::Url;
@@ -42,11 +44,11 @@ impl CookieStore {
         let cookies = self.cookies.lock().unwrap();
         let now = SystemTime::now();
 
-        let matching_cookies: Vec<_> = cookies
-            .iter()
-            .filter(|cookie| self.cookie_matches(cookie, url, &now))
-            .map(|cookie| (cookie.name.clone(), cookie.value.clone()))
-            .collect();
+        let mut matching_cookies: Vec<_> =
+            cookies.iter().filter(|cookie| self.cookie_matches(cookie, url, &now)).collect();
+
+        // RFC 6265 Section 5.4 recommends sending longer paths first.
+        matching_cookies.sort_by_key(|cookie| Reverse(cookie.path.len()));
 
         if matching_cookies.is_empty() {
             None
@@ -54,7 +56,7 @@ impl CookieStore {
             Some(
                 matching_cookies
                     .into_iter()
-                    .map(|(name, value)| format!("{}={}", name, value))
+                    .map(|cookie| format!("{}={}", cookie.name, cookie.value))
                     .collect::<Vec<_>>()
                     .join("; "),
             )
@@ -67,8 +69,17 @@ impl CookieStore {
 
         for header_value in set_cookie_headers {
             if let Some(cookie) = parse_set_cookie(header_value, url) {
-                // Remove any existing cookie with the same name and domain
+                // Remove any existing cookie with the same name, domain and path
                 cookies.retain(|existing| !cookies_match(existing, &cookie));
+                // An already expired cookie is how a server deletes one (RFC 6265 Section 5.3,
+                // step 11), so it evicts the old cookie and is not stored itself.
+                if is_expired(&cookie, &SystemTime::now()) {
+                    debug!(
+                        "Ignoring expired cookie: {} for domain {:?}",
+                        cookie.name, cookie.domain
+                    );
+                    continue;
+                }
                 debug!("Storing cookie: {} for domain {:?}", cookie.name, cookie.domain);
                 cookies.push(cookie);
             }
@@ -77,13 +88,8 @@ impl CookieStore {
 
     /// Check if a cookie matches the given URL
     fn cookie_matches(&self, cookie: &Cookie, url: &Url, now: &SystemTime) -> bool {
-        // Check expiration
-        if let CookieExpires::AtUtc(expiry_str) = &cookie.expires {
-            if let Ok(expiry) = parse_cookie_date(expiry_str) {
-                if expiry < *now {
-                    return false;
-                }
-            }
+        if is_expired(cookie, now) {
+            return false;
         }
 
         // Check domain
@@ -119,6 +125,17 @@ impl CookieStore {
     }
 }
 
+/// Check if a cookie has passed its expiry time. Uses `<=` so that `Max-Age=0`, which
+/// expires at the current second, counts as expired right away.
+fn is_expired(cookie: &Cookie, now: &SystemTime) -> bool {
+    match &cookie.expires {
+        CookieExpires::AtUtc(expiry_str) => {
+            parse_cookie_date(expiry_str).is_ok_and(|expiry| expiry <= *now)
+        }
+        _ => false,
+    }
+}
+
 /// Get a stored cookie value by name, optionally scoped to an exact stored domain.
 pub fn get_cookie_value_from_jar(
     cookies: impl IntoIterator<Item = Cookie>,
@@ -126,9 +143,10 @@ pub fn get_cookie_value_from_jar(
     domain: Option<&str>,
 ) -> Option<String> {
     let domain = domain.and_then(normalize_cookie_domain_filter);
+    let now = SystemTime::now();
 
     cookies.into_iter().find_map(|cookie| {
-        if cookie.name != name {
+        if cookie.name != name || is_expired(&cookie, &now) {
             return None;
         }
 
@@ -183,6 +201,13 @@ fn parse_set_cookie(header_value: &str, request_url: &Url) -> Option<Cookie> {
             return None;
         }
 
+        // Reject cookies whose Domain doesn't cover the request host (RFC 6265 Section 5.3, step 6)
+        let request_host = request_url.host_str().unwrap_or("").to_lowercase();
+        if !host_domain_matches(&request_host, &domain) {
+            debug!("Rejecting cookie with Domain={} for host {}", domain, request_host);
+            return None;
+        }
+
         CookieDomain::Suffix(domain)
     } else {
         // No domain attribute - host-only cookie
@@ -233,6 +258,14 @@ fn parse_set_cookie(header_value: &str, request_url: &Url) -> Option<Cookie> {
     })
 }
 
+/// Check if a request host is covered by a cookie Domain attribute (exact or subdomain match)
+fn host_domain_matches(host: &str, domain: &str) -> bool {
+    // IP addresses have no parent domains, so they only match exactly (RFC 6265 Section 5.1.3)
+    host == domain
+        || (host.parse::<IpAddr>().is_err()
+            && host.strip_suffix(domain).is_some_and(|prefix| prefix.ends_with('.')))
+}
+
 /// Get the default cookie path from a request path (RFC 6265 Section 5.1.4)
 fn default_cookie_path(request_path: &str) -> String {
     if request_path.is_empty() || !request_path.starts_with('/') {
@@ -266,9 +299,9 @@ fn path_matches(request_path: &str, cookie_path: &str) -> bool {
     false
 }
 
-/// Check if two cookies match (same name and domain)
+/// Check if two cookies match (same name, domain and path, RFC 6265 Section 5.3)
 fn cookies_match(a: &Cookie, b: &Cookie) -> bool {
-    if a.name != b.name {
+    if a.name != b.name || a.path != b.path {
         return false;
     }
 
@@ -426,6 +459,46 @@ mod tests {
     }
 
     #[test]
+    fn test_cookies_with_different_paths_do_not_overwrite_each_other() {
+        let store = CookieStore::new();
+        let url = Url::parse("https://example.com/").unwrap();
+
+        store.store_cookies_from_response(
+            &url,
+            &[
+                "token=a; Path=/a".to_string(),
+                "token=b; Path=/b".to_string(),
+            ],
+        );
+
+        assert_eq!(store.get_all_cookies().len(), 2);
+        let a_url = Url::parse("https://example.com/a").unwrap();
+        let b_url = Url::parse("https://example.com/b").unwrap();
+        assert_eq!(store.get_cookie_header(&a_url), Some("token=a".to_string()));
+        assert_eq!(store.get_cookie_header(&b_url), Some("token=b".to_string()));
+
+        // Same name, domain and path still replaces the existing cookie
+        store.store_cookies_from_response(&url, &["token=c; Path=/a".to_string()]);
+        assert_eq!(store.get_all_cookies().len(), 2);
+        assert_eq!(store.get_cookie_header(&a_url), Some("token=c".to_string()));
+    }
+
+    #[test]
+    fn test_cookie_header_orders_longer_paths_first() {
+        let store = CookieStore::new();
+        let url = Url::parse("https://example.com/api/items").unwrap();
+        store.store_cookies_from_response(
+            &url,
+            &[
+                "token=root; Path=/".to_string(),
+                "token=api; Path=/api".to_string(),
+            ],
+        );
+
+        assert_eq!(store.get_cookie_header(&url).as_deref(), Some("token=api; token=root"));
+    }
+
+    #[test]
     fn test_cookie_path_matching() {
         let store = CookieStore::new();
         let url = Url::parse("https://example.com/api/v1").unwrap();
@@ -509,6 +582,37 @@ mod tests {
     }
 
     #[test]
+    fn test_expired_set_cookie_deletes_stored_cookie() {
+        // RFC 6265 Section 5.3 step 11: a cookie that is already expired evicts the
+        // matching cookie and is not stored itself.
+        let url = Url::parse("https://example.com/").unwrap();
+        for deletion in [
+            "session=gone; Max-Age=0",
+            "session=gone; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+        ] {
+            let store = CookieStore::new();
+            store.store_cookies_from_response(&url, &["session=abc".to_string()]);
+            assert_eq!(store.get_cookie_header(&url), Some("session=abc".to_string()));
+
+            store.store_cookies_from_response(&url, &[deletion.to_string()]);
+
+            assert!(store.get_cookie_header(&url).is_none(), "{deletion}");
+            assert!(store.get_all_cookies().is_empty(), "{deletion}");
+        }
+    }
+
+    #[test]
+    fn test_get_cookie_value_ignores_expired_cookies() {
+        let mut expired = cookie("session=old", CookieDomain::HostOnly("example.com".to_string()));
+        expired.expires = CookieExpires::AtUtc("1".to_string());
+        let mut live = cookie("other=new", CookieDomain::HostOnly("example.com".to_string()));
+        live.expires = CookieExpires::AtUtc("4102444800".to_string());
+
+        assert_eq!(get_cookie_value_from_jar(vec![expired], "session", None), None);
+        assert_eq!(get_cookie_value_from_jar(vec![live], "other", None), Some("new".to_string()));
+    }
+
+    #[test]
     fn test_is_single_component_domain() {
         // Single-component domains (TLDs)
         assert!(is_single_component_domain("com"));
@@ -562,6 +666,39 @@ mod tests {
         // Should be rejected - no cookies stored
         assert_eq!(store.get_all_cookies().len(), 0);
         assert!(store.get_cookie_header(&url).is_none());
+    }
+
+    #[test]
+    fn test_reject_cookie_domain_not_covering_host() {
+        let store = CookieStore::new();
+        let url = Url::parse("https://example.com/").unwrap();
+
+        // Domain=other.com does not cover example.com, so the cookie must be rejected
+        store.store_cookies_from_response(&url, &["bad=cookie; Domain=other.com".to_string()]);
+        // Sibling-suffix lookalike must also be rejected
+        store.store_cookies_from_response(&url, &["bad2=cookie; Domain=ample.com".to_string()]);
+        assert_eq!(store.get_all_cookies().len(), 0);
+
+        // A parent domain of the request host is still accepted
+        let sub = Url::parse("https://api.example.com/").unwrap();
+        store.store_cookies_from_response(&sub, &["ok=1; Domain=example.com".to_string()]);
+        assert_eq!(store.get_all_cookies().len(), 1);
+    }
+
+    #[test]
+    fn test_ip_host_requires_exact_cookie_domain() {
+        let store = CookieStore::new();
+        let url = Url::parse("http://127.0.0.1/").unwrap();
+
+        // A dotted tail of an IP address is not a parent domain
+        store.store_cookies_from_response(&url, &["bad=cookie; Domain=0.0.1".to_string()]);
+        assert_eq!(store.get_all_cookies().len(), 0);
+
+        // The exact IP address is still accepted, and is not sent to another one
+        store.store_cookies_from_response(&url, &["ok=1; Domain=127.0.0.1".to_string()]);
+        assert_eq!(store.get_cookie_header(&url), Some("ok=1".to_string()));
+        let other = Url::parse("http://10.0.0.1/").unwrap();
+        assert!(store.get_cookie_header(&other).is_none());
     }
 
     #[test]

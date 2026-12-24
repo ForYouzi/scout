@@ -102,6 +102,7 @@ export type Folder = {
   authenticationType: string | null;
   description: string;
   headers: Array<HttpRequestHeader>;
+  urlParameters: Array<HttpUrlParameter>;
   name: string;
   sortPriority: number;
   settingSendCookies: InheritedBoolSetting;
@@ -138,6 +139,10 @@ export type GrpcConnection = {
   state: GrpcConnectionState;
   trailers: { [key in string]?: string };
   url: string;
+  /**
+   * The request version this connection was opened from, when one was captured.
+   */
+  versionId: string | null;
 };
 
 export type GrpcConnectionState = "initialized" | "connected" | "closed";
@@ -242,6 +247,10 @@ export type HttpResponse = {
   state: HttpResponseState;
   url: string;
   version: string | null;
+  /**
+   * The request version this response was sent from, when one was captured.
+   */
+  versionId: string | null;
 };
 
 export type HttpResponseEvent = {
@@ -431,6 +440,10 @@ export type WebsocketConnection = {
   state: WebsocketConnectionState;
   status: number;
   url: string;
+  /**
+   * The request version this connection was opened from, when one was captured.
+   */
+  versionId: string | null;
 };
 
 export type WebsocketConnectionState = "initialized" | "connected" | "closing" | "closed";
@@ -492,6 +505,7 @@ export type Workspace = {
   authenticationType: string | null;
   description: string;
   headers: Array<HttpRequestHeader>;
+  urlParameters: Array<HttpUrlParameter>;
   name: string;
   encryptionKeyChallenge: string | null;
   settingValidateCertificates: boolean;
