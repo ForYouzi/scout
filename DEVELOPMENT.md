@@ -11,7 +11,7 @@ begin.
 
 Make sure you have the following tools installed:
 
-- [Node.js](https://nodejs.org/en/download/package-manager) (v24+)
+- [Node.js](https://nodejs.org/en/download/package-manager) (v26+)
 - [Rust](https://www.rust-lang.org/tools/install)
 - [Vite+](https://vite.dev/guide/vite-plus) (`vp` CLI)
 
