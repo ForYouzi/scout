@@ -6,7 +6,6 @@ name: Release Scout
 #
 # It runs only on a pushed `vX.Y.Z` tag, like SonicTerm's release: no pull request or manual
 # runs, so release builds never spend Actions minutes outside a release.
-# Upstream's own `v*` workflows are disabled in this repository and guarded by `github.repository`.
 
 on:
   push:
@@ -145,7 +144,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libnss3 patchelf xdg-utils
-          # Same as release-app.yml: the sqlite wasm shim needs clang >= 18, which 22.04 lacks.
+          # The sqlite wasm shim needs clang >= 18, which 22.04 lacks.
           wget -qO /tmp/llvm.sh https://apt.llvm.org/llvm.sh
           chmod +x /tmp/llvm.sh
           sudo /tmp/llvm.sh 18
