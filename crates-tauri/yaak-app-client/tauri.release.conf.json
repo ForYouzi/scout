@@ -42,16 +42,10 @@
     },
     "linux": {
       "deb": {
-        "desktopTemplate": "./template.desktop",
-        "files": {
-          "/usr/share/metainfo/app.yaak.Yaak.metainfo.xml": "../../flatpak/app.yaak.Yaak.metainfo.xml"
-        }
+        "desktopTemplate": "./template.desktop"
       },
       "rpm": {
-        "desktopTemplate": "./template.desktop",
-        "files": {
-          "/usr/share/metainfo/app.yaak.Yaak.metainfo.xml": "../../flatpak/app.yaak.Yaak.metainfo.xml"
-        }
+        "desktopTemplate": "./template.desktop"
       }
     }
   }

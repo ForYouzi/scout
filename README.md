@@ -30,13 +30,13 @@
 
 Download the file for your platform from the [latest release](https://github.com/ForYouzi/scout/releases/latest):
 
-| Platform | Apple Silicon / ARM64     | Intel / x64             |
-| -------- | ------------------------- | ----------------------- |
-| macOS    | `macos_aarch64.dmg`       | `macos_x64.dmg`         |
-| Windows  | `windows_arm64-setup.exe` | `windows_x64-setup.exe` |
-| Linux    | `linux_aarch64`           | `linux_x86_64`          |
+| Platform | Apple Silicon / ARM64                     | Intel / x64                             |
+| -------- | ----------------------------------------- | --------------------------------------- |
+| macOS    | `Scout_<version>_macos_aarch64.dmg`       | `Scout_<version>_macos_x64.dmg`         |
+| Windows  | `Scout_<version>_windows_arm64-setup.exe` | `Scout_<version>_windows_x64-setup.exe` |
+| Linux    | `Scout_<version>_linux_aarch64.*`         | `Scout_<version>_linux_x86_64.*`        |
 
-Linux builds come as `.deb`, `.rpm`, and `.AppImage`. To verify a download, use the release's `SHA256SUMS` file.
+Linux files come as `.deb`, `.rpm`, and `.AppImage`. To verify a download, use the release's `SHA256SUMS` file.
 
 Scout is not code-signed, so your system warns you the first time:
 
@@ -56,7 +56,7 @@ Use environment variables and template functions anywhere: UUIDs, timestamps, ha
 
 ### GraphQL with your schema
 
-Write queries and variables side by side. Scout reads the schema from your server.
+Write a query with its variables below it. Scout reads the schema from your server.
 
 <img src=".github/images/graphql.webp" alt="A GraphQL query with variables and its response">
 

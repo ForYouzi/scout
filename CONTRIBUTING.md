@@ -34,7 +34,8 @@ These files are Scout's own. Keep them when you resolve conflicts:
 - `crates-tauri/yaak-app-client/icons/scout*`
 - `plugins/themes-yaak/src/themes/apollo.ts` and its test
 
-Also keep `apollo` and `apollo-light` as the default themes in `crates/yaak-models/src/queries/settings.rs`.
+Also keep Scout's lines in two shared files: the Apollo themes in `plugins/themes-yaak/src/index.ts`, and `apollo` and
+`apollo-light` as the default themes in `crates/yaak-models/src/queries/settings.rs`.
 
 Scout removed the files that only serve Yaak's own project: its release, sponsor, and policy workflows, `npm/`,
 `flatpak/`, `AGENTS.md`, `.agents/`, `.codex/`, `.claude-plugin/`, `.claude-context.md`, and `greptile.json`. If a sync
