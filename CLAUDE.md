@@ -2,6 +2,12 @@
 
 Do not commit, push, or tag without explicit approval.
 
+## Issues and pull requests
+
+Every pull request closes the issues it finishes. Put a closing keyword for each one in the PR body (`Fixes #18,
+fixes #19`), then check that they are linked: `gh pr view <pr> --repo ForYouzi/scout --json closingIssuesReferences`. Use
+`Refs #N` only for an issue that stays open after the merge.
+
 ## Release tags
 
 - The only allowed tag format is `vX.Y.Z`: no prefix, no suffix. Scout's versions started at `v0.0.1` and are separate
