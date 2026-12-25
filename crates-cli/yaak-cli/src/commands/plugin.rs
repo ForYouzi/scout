@@ -741,7 +741,7 @@ const TEMPLATE_PACKAGE_JSON: &str = r#"{
     "dev": "yaak plugin dev"
   },
   "devDependencies": {
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.12",
     "typescript": "^5.9.3",
     "vitest": "^4.0.14"
   },
