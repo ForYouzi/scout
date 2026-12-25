@@ -66,23 +66,24 @@ Scout builds are not code-signed, so your OS will warn the first time you open t
 ## Releasing
 
 Releases are built by [`.github/workflows/release-scout.yml`](.github/workflows/release-scout.yml).
-Push a tag named `scout-v<version>` (for example `scout-v2026.11.0`, or `scout-v2026.11.0-beta.1` for a prerelease)
-on a commit that is on `main`. The workflow builds macOS, Windows, and Linux installers, then publishes them with
-`SHA256SUMS` as a GitHub Release. The workflow runs only for a pushed `scout-v*` tag: pull requests and pushes to
-`main` run CI (`Lint and Test`), never release builds.
+Push a tag named `vX.Y.Z` (for example `v0.0.1`) on a commit that is on `main`. No other tag format is allowed.
+The workflow builds macOS, Windows, and Linux installers, then publishes them with `SHA256SUMS` as a GitHub Release.
+It runs only for a pushed `vX.Y.Z` tag: pull requests and pushes to `main` run CI (`Lint and Test`), never release
+builds.
 
-Upstream `v*` tags are ignored, so syncing from Yaak never triggers a Scout release.
+Scout has its own version numbers, separate from Yaak's. Never push Yaak's tags to this repository; fetch upstream with
+`--no-tags` to keep them out of your clone.
 
 GitHub can pause workflows on this fork when its Actions usage is high. The Actions tab then shows
 "Workflows are not currently being run on this fork", and nothing runs: no CI on pull requests or `main`,
-and a pushed `scout-v*` tag starts no release. A maintainer re-enables them from the Actions tab; the
+and a pushed `vX.Y.Z` tag starts no release. A maintainer re-enables them from the Actions tab; the
 API cannot. A tag pushed while workflows were paused has to be pushed again, or released under a new version.
 
 ## Syncing with upstream
 
 ```sh
 git remote add upstream https://github.com/mountain-loop/yaak.git   # once
-git fetch upstream
+git fetch --no-tags upstream
 git switch main && git merge upstream/main
 ```
 
