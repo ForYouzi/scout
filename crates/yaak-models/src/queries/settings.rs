@@ -54,8 +54,8 @@ fn default_settings() -> Settings {
         use_native_titlebar: false,
         open_workspace_new_window: None,
         proxy: None,
-        theme_dark: "yaak-dark".to_string(),
-        theme_light: "yaak-light".to_string(),
+        theme_dark: "apollo".to_string(),
+        theme_light: "apollo-light".to_string(),
         update_channel: "stable".to_string(),
         autoupdate: true,
         colored_methods: false,
@@ -86,4 +86,12 @@ fn automatic_updates_respect_both_stored_preferences() {
         let stored = db.connect().get_settings();
         assert_eq!(stored.automatic_updates_enabled(), automatic);
     }
+}
+
+#[test]
+fn new_installs_use_the_apollo_themes() {
+    let (db, _blobs, _rx) = crate::init_in_memory().unwrap();
+    let settings = db.with_tx(|tx| tx.ensure_settings()).unwrap();
+    assert_eq!(settings.theme_dark, "apollo");
+    assert_eq!(settings.theme_light, "apollo-light");
 }

@@ -1,101 +1,89 @@
 <p align="center">
-  <img width="200px" src="crates-tauri/yaak-app-client/icons/scout.png" alt="Scout icon">
+  <img width="128" src="crates-tauri/yaak-app-client/icons/scout.png" alt="Scout icon">
 </p>
 
 <h1 align="center">Scout</h1>
 
 <p align="center">
-  A fast, offline-first desktop API client for REST, GraphQL, SSE, WebSocket, and gRPC – built with Tauri, Rust, and React.
+  <b>A fast, offline-first desktop API client.</b><br>
+  REST, GraphQL, gRPC, WebSocket, and Server-Sent Events in one native app.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ForYouzi/scout/releases/latest">Download</a> ·
-  <a href="DEVELOPMENT.md">Build from source</a> ·
-  <a href="#license">License</a>
+  <a href="https://github.com/ForYouzi/scout/releases/latest"><img src="https://img.shields.io/github/v/release/ForYouzi/scout?label=download&color=3fb68b" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-555" alt="macOS, Windows, and Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
-Scout is a community build of [Yaak](https://github.com/mountain-loop/yaak), kept in sync with upstream.
-It ships its own name, icon, and app identifier, so it installs next to Yaak without sharing data.
-Scout builds leave out Yaak's auto-updater and license check; new versions are published on the
-[Releases page](https://github.com/ForYouzi/scout/releases).
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/images/hero-dark.webp">
+    <img src=".github/images/hero-light.webp" alt="Scout showing a request with query parameters next to its JSON response">
+  </picture>
+</p>
+
+- **Works offline.** No account needed. Your workspaces stay on your machine.
+- **Native and light.** Built with Tauri, Rust, and React.
+- **Open source.** A community build of [Yaak](https://github.com/mountain-loop/yaak), without its auto-updater and license check.
 
 ## Install
 
-Download the installer for your platform from [Releases](https://github.com/ForYouzi/scout/releases/latest).
-Each release includes a `SHA256SUMS` file to verify downloads (`shasum -a 256 -c SHA256SUMS`).
+Download the file for your platform from the [latest release](https://github.com/ForYouzi/scout/releases/latest):
 
-| Platform              | File                                                                    |
-| --------------------- | ----------------------------------------------------------------------- |
-| macOS (Apple Silicon) | `Scout_<version>_macos_aarch64.dmg`                                     |
-| macOS (Intel)         | `Scout_<version>_macos_x64.dmg`                                         |
-| Windows (x64 / ARM64) | `Scout_<version>_windows_x64-setup.exe` / `..._windows_arm64-setup.exe` |
-| Linux (x64 / ARM64)   | `Scout_<version>_linux_<x86_64\|aarch64>.deb`, `.rpm`, or `.AppImage`   |
+| Platform | Apple Silicon / ARM64                     | Intel / x64                             |
+| -------- | ----------------------------------------- | --------------------------------------- |
+| macOS    | `Scout_<version>_macos_aarch64.dmg`       | `Scout_<version>_macos_x64.dmg`         |
+| Windows  | `Scout_<version>_windows_arm64-setup.exe` | `Scout_<version>_windows_x64-setup.exe` |
+| Linux    | `Scout_<version>_linux_aarch64.*`         | `Scout_<version>_linux_x86_64.*`        |
 
-Scout builds are not code-signed, so your OS will warn the first time you open them:
+Linux files come as `.deb`, `.rpm`, and `.AppImage`. To verify a download, use the release's `SHA256SUMS` file.
 
-- **macOS:** after moving Scout to Applications, run `xattr -dr com.apple.quarantine /Applications/Scout.app`, or right-click the app and choose **Open**.
-- **Windows:** on the SmartScreen prompt, choose **More info → Run anyway**.
-- **Linux:** for the AppImage, run `chmod +x Scout_*.AppImage` first.
+Scout is not code-signed, so your system warns you the first time:
+
+- **macOS:** move Scout to Applications, then run `xattr -dr com.apple.quarantine /Applications/Scout.app`.
+- **Windows:** choose **More info → Run anyway**.
+- **Linux AppImage:** run `chmod +x Scout_*.AppImage` first.
+
+Scout installs next to Yaak and does not share data with it.
 
 ## Features
 
-### 🌐 Work with any API
+### Dynamic values, right in the request
 
-- Import collections from Postman, Insomnia, OpenAPI, Swagger, Bruno, or Curl.
-- Send requests via REST, GraphQL, gRPC, WebSocket, or Server-Sent Events.
-- Filter and inspect responses with JSONPath or XPath.
+Use environment variables and template functions anywhere: UUIDs, timestamps, hashes, or a value from another response.
 
-### 🔐 Stay secure
+<img src=".github/images/template.webp" alt="A JSON request body that uses the uuid.v4 template function, with the generated value in the response">
 
-- Use OAuth 2.0, JWT, Basic Auth, or custom plugins for authentication.
-- Secure sensitive values with encrypted secrets.
-- Store secrets in your OS keychain.
+### GraphQL with your schema
 
-### ☁️ Organize & collaborate
+Write a query with its variables below it. Scout reads the schema from your server.
 
-- Group requests into workspaces and nested folders.
-- Use environment variables to switch between dev, staging, and prod.
-- Mirror workspaces to your filesystem for versioning in Git or syncing with Dropbox.
+<img src=".github/images/graphql.webp" alt="A GraphQL query with variables and its response">
 
-### 🧩 Extend & customize
+### Make it yours
 
-- Insert dynamic values like UUIDs or timestamps with template tags.
-- Pick from built-in themes or build your own.
-- Create plugins to extend authentication, template tags, or the UI.
+Scout starts with [Apollo](https://github.com/apollo-theme/apollo-theme) in dark or light, to match your system.
+Or pick from dozens of other built-in themes.
 
-## Releasing
+<img src=".github/images/themes.webp" alt="The same request shown in the Apollo, Rosé Pine Dawn, Nord, and GitHub Light themes">
 
-Releases are built by [`.github/workflows/release-scout.yml`](.github/workflows/release-scout.yml).
-Push a tag named `vX.Y.Z` (for example `v0.0.1`) on a commit that is on `main`. No other tag format is allowed.
-The workflow builds macOS, Windows, and Linux installers, then publishes them with `SHA256SUMS` as a GitHub Release.
-It runs only for a pushed `vX.Y.Z` tag: pull requests and pushes to `main` run CI (`Lint and Test`), never release
-builds.
+### And more
 
-Scout has its own version numbers, separate from Yaak's. Never push Yaak's tags to this repository; fetch upstream with
-`--no-tags` to keep them out of your clone.
+- **Import** from Postman, Insomnia, OpenAPI, Swagger, Bruno, or cURL.
+- **Authenticate** with OAuth 1 and 2, JWT, AWS, Digest, NTLM, Basic, Bearer, or API keys.
+- **Protect secrets** with encryption, and keep the key in your OS keychain.
+- **Filter responses** with JSONPath or XPath.
+- **Go back in time** to the request behind an old response, and restore it.
+- **Sync to a folder** to version workspaces in Git or share them with Dropbox.
+- **Extend it** with plugins for authentication, template functions, and themes.
 
-GitHub can pause workflows on this fork when its Actions usage is high. The Actions tab then shows
-"Workflows are not currently being run on this fork", and nothing runs: no CI on pull requests or `main`,
-and a pushed `vX.Y.Z` tag starts no release. A maintainer re-enables them from the Actions tab; the
-API cannot. A tag pushed while workflows were paused has to be pushed again, or released under a new version.
+[Yaak's documentation](https://yaak.app/docs) applies to Scout too.
 
-## Syncing with upstream
+## Contributing
 
-```sh
-git remote add upstream https://github.com/mountain-loop/yaak.git   # once
-git fetch --no-tags upstream
-git switch main && git merge upstream/main
-```
-
-Scout-specific files are kept separate to keep merges small: the release workflow, `CLAUDE.md`, `crates-tauri/yaak-app-client/tauri.scout.conf.json`, and `crates-tauri/yaak-app-client/icons/scout*`.
-
-## Useful resources
-
-- [Yaak documentation](https://yaak.app/docs) – applies to Scout too
-- [Local development setup](DEVELOPMENT.md)
-- [Scout releases](https://github.com/ForYouzi/scout/releases)
+Found a bug or have an idea? [Open an issue](https://github.com/ForYouzi/scout/issues).
+See [CONTRIBUTING.md](CONTRIBUTING.md) to build, release, or sync Scout with Yaak.
 
 ## License
 
-Scout is based on Yaak and is distributed under the [MIT license](LICENSE), copyright (c) 2024 Yaak.
-Scout builds are produced from source by this fork and are not official Yaak releases.
+[MIT](LICENSE), copyright (c) 2024 Yaak. Scout is built from source by this fork and is not an official Yaak release.
