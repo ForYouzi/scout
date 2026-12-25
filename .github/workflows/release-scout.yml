@@ -2,18 +2,15 @@ name: Release Scout
 
 # Builds unsigned Scout installers for macOS, Windows and Linux and publishes them as a GitHub
 # Release. Modeled on SonicTerm's release pipeline: every job that compiles or packages runs with a
-# read-only token; only `publish` can write, and it only runs for a validated `scout-v*` tag.
+# read-only token; only `publish` can write, and it only runs for a validated `vX.Y.Z` tag.
 #
-# - Tag `scout-v2026.11.0` on a commit in main -> stable release.
-# - Tag `scout-v2026.11.0-beta.1`             -> prerelease.
-#
-# It runs only on a pushed `scout-v*` tag, like SonicTerm's release: no pull request or manual
+# It runs only on a pushed `vX.Y.Z` tag, like SonicTerm's release: no pull request or manual
 # runs, so release builds never spend Actions minutes outside a release.
-# Upstream `v*` tags (and their app/CLI release workflows) are never touched by this file.
+# Upstream's own `v*` workflows are disabled in this repository and guarded by `github.repository`.
 
 on:
   push:
-    tags: ["scout-v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: read
@@ -29,7 +26,6 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.version.outputs.version }}
-      prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,18 +36,13 @@ jobs:
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          version="${TAG#scout-v}"
           num='(0|[1-9][0-9]*)'
-          pre='(0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)'
-          if [[ ! "$version" =~ ^$num\.$num\.$num(-$pre(\.$pre)*)?$ ]]; then
-            echo "::error::Tag '$TAG' must look like scout-v1.2.3 or scout-v1.2.3-beta.1"
+          if [[ ! "$TAG" =~ ^v$num\.$num\.$num$ ]]; then
+            echo "::error::Tag '$TAG' must look like v1.2.3"
             exit 1
           fi
-          prerelease=false
-          [[ "$version" == *-* ]] && prerelease=true
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-          echo "Releasing Scout $version (prerelease: $prerelease)"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "Releasing Scout ${TAG#v}"
 
       - name: Require the tagged commit to be on main
         run: |
@@ -169,20 +160,10 @@ jobs:
       - run: vp install
       - run: npm run bootstrap
 
-      # Not `npm run replace-version`: it drops the first "v" anywhere in the string, which turns
-      # "1.2.3-preview.1" into "1.2.3-preiew.1". The version here is already normalized.
       - name: Set version
+        run: npm run replace-version
         env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const file = "crates-tauri/yaak-app-client/tauri.conf.json";
-            const config = JSON.parse(fs.readFileSync(file, "utf8"));
-            config.version = process.env.VERSION;
-            fs.writeFileSync(file, JSON.stringify(config, null, 2));
-            console.log("Version " + config.version);
-          '
+          YAAK_VERSION: ${{ steps.version.outputs.version }}
 
       # macOS keeps signing on so the overlay's ad-hoc identity ("-") seals the app before the dmg
       # is made; Apple Silicon refuses to launch fully unsigned downloads. Nothing in the Scout
@@ -318,8 +299,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ needs.validate.outputs.version }}
-          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
         run: |
-          flags=(--repo "$GITHUB_REPOSITORY" --verify-tag --title "Scout $VERSION" --generate-notes)
-          [[ "$PRERELEASE" == "true" ]] && flags+=(--prerelease)
-          gh release create "$TAG" "${flags[@]}" release/*
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --latest \
+            --title "Scout $VERSION" --generate-notes release/*
