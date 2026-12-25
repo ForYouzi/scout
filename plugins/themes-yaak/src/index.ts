@@ -1,5 +1,6 @@
 import type { PluginDefinition } from "@yaakapp/api";
 import { andromeda } from "./themes/andromeda";
+import { apolloDark, apolloLight } from "./themes/apollo";
 import { atomOneDark } from "./themes/atom-one-dark";
 import { ayuDark, ayuLight, ayuMirage } from "./themes/ayu";
 import { blulocoDark, blulocoLight } from "./themes/bluloco";
@@ -52,6 +53,8 @@ import { winterIsComing } from "./themes/winter-is-coming";
 export const plugin: PluginDefinition = {
   themes: [
     andromeda,
+    apolloDark,
+    apolloLight,
     atomOneDark,
     ayuDark,
     ayuLight,
